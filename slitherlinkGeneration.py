@@ -13,13 +13,14 @@ def generate_slitherlink(size):
     # list of adjacent cells to the starting point
     add_adjacent_cells(grid, (randX, randY), size, adj)
 
-    wiggle = False;
-
-    while wiggle == False:
+    while len(adj) != 0:
         randCell = random.choice(adj)
+        adj.remove(randCell)
 
         adj_zero = 0;
         adj_one = 0;
+
+        # counting adjacencies
 
         if randCell[0] + 1 < size:
             if grid[randCell[0]+1][randCell[1]] == "1":
@@ -41,6 +42,8 @@ def generate_slitherlink(size):
                 adj_one += 1
             else:
                 adj_zero += 1
+
+        # counting diagonals
 
         dia_zero = 0;
         dia_one = 0;
@@ -66,18 +69,21 @@ def generate_slitherlink(size):
             else:
                 dia_zero += 1
 
+        # connectivity check
+        adj_count = adj_zero + adj_one
+        flips = count_flips(grid, randCell)
 
-        if adj_zero == adj_one:
-            if dia_one > dia_zero:
-                grid[randCell[0]][randCell[1]] = "1"
-                add_adjacent_cells(grid, randCell, size, adj)
-                print("---")
-                print_grid(grid)
+        if flips <= 2 * adj_count - 4:
+            if adj_zero == adj_one:
+                if dia_one == 3:
+                    grid[randCell[0]][randCell[1]] = "1"
+                    add_adjacent_cells(grid, randCell, size, adj)
+                    print("---")
+                    print_grid(grid)
 
-        elif adj_zero > adj_one:
-            # don't flip to 1 if a diagonal neighbour is 1 and
-            # the two orthogonal cells between them are both 0
-            if not diagonal_blocked(grid, randCell[0], randCell[1], size):
+            elif adj_zero > adj_one:
+                # don't flip to 1 if a diagonal neighbour is 1 and
+                # the two orthogonal cells between them are both 0
                 grid[randCell[0]][randCell[1]] = "1"
                 add_adjacent_cells(grid, randCell, size, adj)
                 print("---")
@@ -91,42 +97,41 @@ def print_grid(grid):
 
 def add_adjacent_cells(grid, randCell, size, adj):
     if randCell[0] + 1 < size:
-        if (randCell[0]+1, randCell[1]) not in adj:
+        if (randCell[0]+1, randCell[1]) not in adj and grid[randCell[0]+1][randCell[1]] == "0":
             adj.append((randCell[0]+1, randCell[1]))
     if randCell[1] + 1 < size:
-        if (randCell[0], randCell[1]+1) not in adj:
+        if (randCell[0], randCell[1]+1) not in adj and grid[randCell[0]][randCell[1]+1] == "0":
             adj.append((randCell[0], randCell[1]+1))
     if randCell[0] - 1 >= 0:
-        if (randCell[0]-1, randCell[1]) not in adj:
+        if (randCell[0]-1, randCell[1]) not in adj and grid[randCell[0]-1][randCell[1]] == "0":
             adj.append((randCell[0]-1, randCell[1]))
     if randCell[1] - 1 >= 0:
-        if (randCell[0], randCell[1]-1) not in adj:
+        if (randCell[0], randCell[1]-1) not in adj and grid[randCell[0]][randCell[1]-1] == "0":
             adj.append((randCell[0], randCell[1]-1))
 
-def diagonal_blocked(grid, x, y, size):
-    # Check four diagonal directions. For each diagonal cell that is 1,
-    # ensure the two orthogonal neighbours between current cell and diagonal
-    # are not both 0. If any diagonal is 1 and its two shared neighbours
-    # are 0, block flipping this cell to 1.
-    dirs = [ (1,1), (1,-1), (-1,1), (-1,-1) ]
+def count_flips(grid, cell):
+    # Collect existing neighbors in clockwise order starting at (1,0)
+    neighbor_offsets = [(1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1), (0,-1), (1,-1)]
+    values = []
+    rows = len(grid)
+    cols = len(grid[0]) if rows > 0 else 0
 
-    for dx, dy in dirs:
-        dx1 = x + dx
-        dy1 = y + dy
-        if 0 <= dx1 < size and 0 <= dy1 < size:
-            if grid[dx1][dy1] == "1":
-                # orthogonal neighbours between (x,y) and (dx1,dy1)
-                n1 = (x + dx, y)
-                n2 = (x, y + dy)
-                n1x, n1y = n1
-                n2x, n2y = n2
-                # ensure neighbours are inside grid
-                ok1 = 0 <= n1x < size and 0 <= n1y < size
-                ok2 = 0 <= n2x < size and 0 <= n2y < size
-                if ok1 and ok2:
-                    if grid[n1x][n1y] == "0" and grid[n2x][n2y] == "0":
-                        return True
-    return False
+    for dx, dy in neighbor_offsets:
+        nx = cell[0] + dx
+        ny = cell[1] + dy
+        if 0 <= nx < rows and 0 <= ny < cols:
+            values.append(grid[nx][ny])
 
-grid = generate_slitherlink(10)
+    if not values:
+        return 0
+
+    flips = 0
+    # count transitions between consecutive neighbors, including wrap-around
+    for i in range(len(values)):
+        if values[i] != values[(i + 1) % len(values)]:
+            flips += 1
+
+    return flips
+
+grid = generate_slitherlink(6)
 print_grid(grid)
