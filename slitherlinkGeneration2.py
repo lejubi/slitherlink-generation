@@ -20,7 +20,7 @@ def generate_slitherlink(size):
         randAdjY = randAdj[1]
 
         if (sameO(randAdjX, randAdjY, grid) > diffO(randAdjX, randAdjY, grid)) or (sameO(randAdjX, randAdjY, grid) == diffO(randAdjX, randAdjY, grid) and sameD(randAdjX, randAdjY, grid) > diffD(randAdjX, randAdjY, grid)):
-            if (flips(randAdjX, randAdjY, grid) > 2 * numO(randAdjX, randAdjY, grid) - 4):
+            if (flips(randAdjX, randAdjY, grid) <= 2 * numO(randAdjX, randAdjY, grid) - 4):
                 grid[randAdjX][randAdjY] = "1"
                 print_grid(grid);
             else:
