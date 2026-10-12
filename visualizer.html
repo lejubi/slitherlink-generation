@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Generator Visualization</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #grid-container {
+            display: grid;
+            gap: 2px;
+            background-color: #d1d5db;
+            padding: 2px;
+            border: 2px solid #9ca3af;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .cell {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            min-width: 15px;
+            border-radius: 2px;
+            transition: background-color 0.3s ease;
+        }
+
+        .cell-0 { background-color: #ffffff; }
+        .cell-1 { background-color: #1f2937; }
+    </style>
+</head>
+<body class="p-8">
+
+    <div class="max-w-xl w-full bg-white rounded-xl shadow-lg p-6 mb-8 text-center">
+        <h1 class="text-2xl font-bold text-gray-800 mb-4">Matrix Generator</h1>
+        
+        <div class="flex items-center justify-center space-x-4 mb-6">
+            <label for="size-input" class="font-medium text-gray-700">Grid Size:</label>
+            <input type="number" id="size-input" value="16" min="4" max="50" class="w-20 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button id="generate-btn" class="px-5 py-2 bg-blue-600 text-white font-semibold rounded-md hover:bg-blue-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                Generate Grid
+            </button>
+        </div>
+
+        <div id="grid-wrapper" class="w-full flex justify-center">
+            <div id="grid-container"></div>
+        </div>
+    </div>
+
+    <script>
+        function sameO(x, y, grid) {
+            let same = 0;
+            if (x + 1 < grid.length && grid[x+1][y] === "0") same += 1;
+            if (y + 1 < grid.length && grid[x][y+1] === "0") same += 1;
+            if (x - 1 >= 0 && grid[x-1][y] === "0") same += 1;
+            if (y - 1 >= 0 && grid[x][y-1] === "0") same += 1;
+            return same;
+        }
+
+        function diffO(x, y, grid) {
+            let diff = 0;
+            if (x + 1 < grid.length && grid[x+1][y] === "1") diff += 1;
+            if (y + 1 < grid.length && grid[x][y+1] === "1") diff += 1;
+            if (x - 1 >= 0 && grid[x-1][y] === "1") diff += 1;
+            if (y - 1 >= 0 && grid[x][y-1] === "1") diff += 1;
+            return diff;
+        }
+
+        function sameD(x, y, grid) {
+            let same = 0;
+            if (x + 1 < grid.length && y + 1 < grid.length && grid[x+1][y+1] === "0") same += 1;
+            if (x + 1 < grid.length && y - 1 >= 0 && grid[x+1][y-1] === "0") same += 1;
+            if (x - 1 >= 0 && y + 1 < grid.length && grid[x-1][y+1] === "0") same += 1;
+            if (x - 1 >= 0 && y - 1 >= 0 && grid[x-1][y-1] === "0") same += 1;
+            return same;
+        }
+
+        function diffD(x, y, grid) {
+            let diff = 0;
+            if (x + 1 < grid.length && y + 1 < grid.length && grid[x+1][y+1] === "1") diff += 1;
+            if (x + 1 < grid.length && y - 1 >= 0 && grid[x+1][y-1] === "1") diff += 1;
+            if (x - 1 >= 0 && y + 1 < grid.length && grid[x-1][y+1] === "1") diff += 1;
+            if (x - 1 >= 0 && y - 1 >= 0 && grid[x-1][y-1] === "1") diff += 1;
+            return diff;
+        }
+
+        function flips(x, y, grid) {
+            const offsets = [
+                [-1, -1], [-1, 0], [-1, 1], [0, 1],
+                [1, 1], [1, 0], [1, -1], [0, -1]
+            ];
+
+            let colors = [];
+            for (let [dx, dy] of offsets) {
+                let nx = x + dx, ny = y + dy;
+                if (0 <= nx && nx < grid.length && 0 <= ny && ny < grid.length) {
+                    colors.push(grid[nx][ny]);
+                }
+            }
+
+            if (colors.length === 0) return 0;
+
+            let flip_count = 0;
+            let n = colors.length;
+            for (let i = 0; i < n; i++) {
+                if (colors[i] !== colors[(i + 1) % n]) {
+                    flip_count += 1;
+                }
+            }
+            return flip_count;
+        }
+
+        function add_adjacent_cells(grid, randCell, size, adj) {
+            const x = randCell[0];
+            const y = randCell[1];
+            const isInAdj = (nx, ny) => adj.some(cell => cell[0] === nx && cell[1] === ny);
+
+            if (x + 1 < size - 1) {
+                if (!isInAdj(x+1, y) && grid[x+1][y] === "0") adj.push([x+1, y]);
+            }
+            if (y + 1 < size - 1) {
+                if (!isInAdj(x, y+1) && grid[x][y+1] === "0") adj.push([x, y+1]);
+            }
+            if (x - 1 >= 1) {
+                if (!isInAdj(x-1, y) && grid[x-1][y] === "0") adj.push([x-1, y]);
+            }
+            if (y - 1 >= 1) {
+                if (!isInAdj(x, y-1) && grid[x][y-1] === "0") adj.push([x, y-1]);
+            }
+        }
+
+        function generate_slitherlink(size) {
+            let grid = Array.from({ length: size }, () => Array(size).fill("0"));
+            let adj = [];
+
+            // Random seed inside boundaries
+            let randX = Math.floor(Math.random() * (size - 2)) + 1;
+            let randY = Math.floor(Math.random() * (size - 2)) + 1;
+            grid[randX][randY] = "1";
+
+            add_adjacent_cells(grid, [randX, randY], size, adj);
+
+            while (adj.length !== 0) {
+                let randIndex = Math.floor(Math.random() * adj.length);
+                let randAdj = adj[randIndex];
+                let randAdjX = randAdj[0];
+                let randAdjY = randAdj[1];
+
+                let sO = sameO(randAdjX, randAdjY, grid);
+                let dO = diffO(randAdjX, randAdjY, grid);
+                let sD = sameD(randAdjX, randAdjY, grid);
+                let dD = diffD(randAdjX, randAdjY, grid);
+
+                if ( (sO > dO) || (sO === dO && sD > dD) ) {
+                    if (flips(randAdjX, randAdjY, grid) < 4) {
+                        grid[randAdjX][randAdjY] = "1";
+                        adj.splice(randIndex, 1);
+                        add_adjacent_cells(grid, [randAdjX, randAdjY], size, adj);
+                    } else {
+                        adj.splice(randIndex, 1);
+                    }
+                } else {
+                    adj.splice(randIndex, 1);
+                }
+            }
+            return grid;
+        }
+
+        function drawGrid() {
+            const sizeInput = document.getElementById('size-input');
+            let size = parseInt(sizeInput.value);
+            if (isNaN(size) || size < 4) {
+                size = 4;
+                sizeInput.value = size;
+            }
+
+            const grid = generate_slitherlink(size);
+            const container = document.getElementById('grid-container');
+            
+            container.innerHTML = '';
+            container.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+            // Make the width adaptable based on size but max out properly
+            container.style.width = `${Math.min(size * 30, 800)}px`;
+
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = `cell cell-${grid[r][c]}`;
+                    container.appendChild(cell);
+                }
+            }
+        }
+
+        document.getElementById('generate-btn').addEventListener('click', drawGrid);
+        
+        // Initial draw on load
+        window.addEventListener('DOMContentLoaded', drawGrid);
+    </script>
+</body>
+</html>

@@ -6,8 +6,8 @@ def generate_slitherlink(size):
     adj = []
 
     # starting point
-    randX = random.randint(0, size - 1)
-    randY = random.randint(0, size - 1)
+    randX = random.randint(1, size - 2)
+    randY = random.randint(1, size - 2)
     grid[randX][randY] = "1"
 
     # list of adjacent cells to the starting point
@@ -20,8 +20,10 @@ def generate_slitherlink(size):
         randAdjY = randAdj[1]
 
         if (sameO(randAdjX, randAdjY, grid) > diffO(randAdjX, randAdjY, grid)) or (sameO(randAdjX, randAdjY, grid) == diffO(randAdjX, randAdjY, grid) and sameD(randAdjX, randAdjY, grid) > diffD(randAdjX, randAdjY, grid)):
-            if (flips(randAdjX, randAdjY, grid) <= 2 * numO(randAdjX, randAdjY, grid) - 4):
+            if (flips(randAdjX, randAdjY, grid) < 4):
                 grid[randAdjX][randAdjY] = "1"
+                adj.remove((randAdjX, randAdjY))
+                add_adjacent_cells(grid, (randAdjX, randAdjY), size, adj)
                 print_grid(grid);
             else:
                 adj.remove((randAdjX, randAdjY))
@@ -47,16 +49,16 @@ def numO(x, y, grid):
     return count
 
 def add_adjacent_cells(grid, randCell, size, adj):
-    if randCell[0] + 1 < size:
+    if randCell[0] + 1 < size - 1:
         if (randCell[0]+1, randCell[1]) not in adj and grid[randCell[0]+1][randCell[1]] == "0":
             adj.append((randCell[0]+1, randCell[1]))
-    if randCell[1] + 1 < size:
+    if randCell[1] + 1 < size - 1:
         if (randCell[0], randCell[1]+1) not in adj and grid[randCell[0]][randCell[1]+1] == "0":
             adj.append((randCell[0], randCell[1]+1))
-    if randCell[0] - 1 >= 0:
+    if randCell[0] - 1 >= 1:
         if (randCell[0]-1, randCell[1]) not in adj and grid[randCell[0]-1][randCell[1]] == "0":
             adj.append((randCell[0]-1, randCell[1]))
-    if randCell[1] - 1 >= 0:
+    if randCell[1] - 1 >= 1:
         if (randCell[0], randCell[1]-1) not in adj and grid[randCell[0]][randCell[1]-1] == "0":
             adj.append((randCell[0], randCell[1]-1))
 
@@ -154,5 +156,5 @@ def diffD(x, y, grid):
             diff += 1
     return diff
 
-grid = generate_slitherlink(6)
+grid = generate_slitherlink(8)
 print_grid(grid)
